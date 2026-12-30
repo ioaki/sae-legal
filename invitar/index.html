@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- El código va después de # y no sale de este navegador: la página no pide nada a ningún otro sitio. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>Te invitaron a SAE</title>
+<meta property="og:title" content="Te invitaron a SAE">
+<meta property="og:description" content="Abrí el link y entrená con tu gente.">
+<style>
+  :root { --fondo: #fff; --texto: #0e0c15; --suave: #5b5768; --acento: #6f3ff5; --borde: #d9d6e2 }
+  @media (prefers-color-scheme: dark) { :root { --fondo: #0b0a12; --texto: #f4f2fa; --suave: #aaa5b8; --borde: #35314a } }
+  * { box-sizing: border-box }
+  body { margin: 0; min-height: 100dvh; display: grid; align-content: center; justify-items: center; background: var(--fondo); color: var(--texto); font: 16px/1.5 system-ui, sans-serif }
+  main { width: 100%; max-width: 420px; padding: 24px 16px; display: grid; gap: 16px }
+  h1 { margin: 0; font-size: 28px; line-height: 1.2 }
+  p { margin: 0; color: var(--suave) }
+  a { display: grid; place-items: center; min-height: 56px; padding: 8px 24px; border-radius: 28px; font-weight: 600; text-align: center; text-decoration: none; color: var(--texto); border: 1px solid var(--borde) }
+  a.principal { background: var(--acento); border-color: var(--acento); color: #fff }
+  a:focus-visible { outline: 3px solid var(--texto); outline-offset: 2px }
+  [hidden] { display: none }
+</style>
+</head>
+<body>
+<main>
+  <h1 id="titulo">Te invitaron</h1>
+  <p id="detalle">Para abrir la invitación hace falta JavaScript.</p>
+  <a id="abrir" class="principal" hidden>Abrir la invitación</a>
+  <p id="nota" hidden></p>
+  <a id="instalar" hidden>Instalar la app</a>
+</main>
+<script>
+  // ── Lo que se cambia ──
+  const APP = 'SAE';
+  const PAQUETE = 'com.saeapp.mkl';
+  const ESQUEMA = 'sae';
+  // Mientras la app esté en prueba interna: el link para probarla. Al publicarla para todos, dejarlo en ''.
+  const PRUEBA = 'https://play.google.com/apps/internaltest/4701409335768363427';
+
+  const $ = (id) => document.getElementById(id);
+  const poner = (id, texto) => { $(id).textContent = texto; $(id).hidden = false; };
+  const enlazar = (id, url) => { $(id).href = url; $(id).hidden = false; };
+  function mostrar() {
+    for (const id of ['abrir', 'nota', 'instalar']) $(id).hidden = true;
+    const codigo = location.hash.slice(1);
+    const esIphone = /iPhone|iPad|iPod/.test(navigator.userAgent);
+    document.title = `Te invitaron a ${APP}`;
+    poner('titulo', `Te invitaron a ${APP}`);
+    // Lo que viene en el link solo se usa si es un código.
+    if (!/^[0-9a-f]{32}$/.test(codigo)) return poner('detalle', 'Este link está incompleto. Pedile otro a quien te invitó.');
+    if (esIphone) return poner('detalle', `Por ahora ${APP} está solo para Android. Abrí este link desde un teléfono Android.`);
+    if (!/Android/.test(navigator.userAgent)) return poner('detalle', 'Abrí este link desde tu teléfono Android.');
+    // Google Play le pasa "referrer" a la app recién instalada: así la invitación sigue después de instalar.
+    const tienda = `https://play.google.com/store/apps/details?id=${PAQUETE}&referrer=${encodeURIComponent(`invitar=${codigo}`)}`;
+    const instalar = PRUEBA || tienda;
+    poner('detalle', 'Entrás a la app y quedan conectados.');
+    // Si la app no está, el navegador va a la dirección de respaldo.
+    enlazar('abrir', `intent://invitar?c=${codigo}#Intent;scheme=${ESQUEMA};package=${PAQUETE};S.browser_fallback_url=${encodeURIComponent(instalar)};end`);
+    poner('nota', PRUEBA
+      ? `¿Todavía no la tenés? ${APP} está en prueba: pedile a quien te invitó que sume tu correo de Google Play. Después instalala y volvé a tocar este link.`
+      : `¿Todavía no la tenés? Instalala, entrá con Google y la invitación te espera ahí.`);
+    enlazar('instalar', instalar);
+  }
+  addEventListener('hashchange', mostrar);
+  mostrar();
+</script>
+</body>
+</html>
